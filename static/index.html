@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CinemaDownloader | Pro Movie & Series Downloader</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0a0a0c;
+            color: #e4e4e7;
+        }
+        .cinema-gradient {
+            background: linear-gradient(135deg, #1a1a1d 0%, #0a0a0c 100%);
+        }
+        .accent-glow {
+            box-shadow: 0 0 20px rgba(220, 38, 38, 0.3);
+        }
+        .progress-bar-fill {
+            transition: width 0.5s ease-in-out;
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+    </style>
+</head>
+<body class="cinema-gradient min-h-screen">
+
+    <!-- Navigation -->
+    <nav class="flex items-center justify-between px-8 py-6 border-b border-white/5">
+        <div class="flex items-center gap-3">
+            <div class="bg-red-600 p-2 rounded-lg shadow-lg accent-glow">
+                <i class="fas fa-film text-white text-xl"></i>
+            </div>
+            <h1 class="text-2xl font-extrabold tracking-tighter text-white italic">
+                CINEMA<span class="text-red-600">DL</span>
+            </h1>
+        </div>
+        <div class="text-sm text-gray-500 font-medium">
+            Powered by SinLlama Engine ⚡️
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="max-w-6xl mx-auto px-6 py-12">
+        
+        <!-- Hero Section -->
+        <div class="text-center mb-16">
+            <h2 class="text-4xl md:text-6xl font-black text-white mb-4 tracking-tight">
+                Download Your <span class="text-red-600">Favorites</span>
+            </h2>
+            <p class="text-gray-400 text-lg max-w-2xl mx-auto">
+                Paste a link from CineSubz or other supported sites and we'll handle the rest. 
+                Movies and TV Series, downloaded in high quality.
+            </p>
+        </div>
+
+        <!-- Input Area -->
+        <div class="max-w-3xl mx-auto mb-20">
+            <div class="relative group">
+                <div class="absolute -inset-1 bg-gradient-to-r from-red-600 to-red-900 rounded-2xl blur opacity-25 group-hover:opacity-50 transition duration-1000 group-hover:duration-200"></div>
+                <div class="relative flex items-center gap-3 bg-zinc-900 border border-white/10 p-2 rounded-2xl accent-glow">
+                    <div class="pl-4 text-gray-500">
+                        <i class="fas fa-link"></i>
+                    </div>
+                    <input type="text" id="urlInput" 
+                        placeholder="Paste movie or series URL here..." 
+                        class="w-full bg-transparent border-none outline-none py-4 px-2 text-white placeholder-gray-600 text-lg"
+                    >
+                    <button id="analyzeBtn" 
+                        class="bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-6 rounded-xl transition-all active:scale-95 flex items-center gap-2">
+                        <span>Analyze</span>
+                        <i class="fas fa-arrow-right"></i>
+                    </button>
+                </div>
+            </div>
+            <div id="analysisResult" class="hidden mt-6 p-6 glass-card rounded-2xl border-l-4 border-red-600 animate-in fade-in slide-in-from-top-4 duration-500">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-4">
+                        <div id="typeIcon" class="bg-white/10 p-3 rounded-full text-red-500">
+                            <i class="fas fa-question"></i>
+                        </div>
+                        <div>
+                            <p id="contentTitle" class="text-xl font-bold text-white leading-tight"></p>
+                            <p id="contentType" class="text-sm text-gray-400 font-medium uppercase tracking-widest"></p>
+                        </div>
+                    </div>
+                    <button id="downloadBtn" class="bg-white text-black hover:bg-gray-200 font-bold py-2 px-6 rounded-lg transition-all active:scale-95">
+                        Start Download
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Download Queue -->
+        <section>
+            <div class="flex items-center justify-between mb-8">
+                <h3 class="text-2xl font-bold text-white flex items-center gap-3">
+                    <i class="fas fa-layer-group text-red-600"></i>
+                    Active Queue
+                </h3>
+                <div id="queueCount" class="text-xs font-bold text-gray-500 uppercase tracking-widest bg-white/5 px-3 py-1 rounded-full border border-white/10">
+                    0 Items
+                </div>
+            </div>
+            
+            <div id="downloadQueue" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- Cards will be injected here -->
+                <div id="emptyState" class="col-span-full py-20 text-center opacity-40">
+                    <i class="fas fa-folder-open text-5xl mb-4 block text-gray-600"></i>
+                    <p class="text-gray-500 font-medium">Your download queue is currently empty.</p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="py-12 border-t border-white/5 text-center text-gray-600 text-sm">
+        &copy; 2026 CinemaDL. All rights reserved.
+    </footer>
+
+    <script>
+        const API_BASE = "http://localhost:8000";
+        
+        const urlInput = document.getElementById('urlInput');
+        const analyzeBtn = document.getElementById('analyzeBtn');
+        const analysisResult = document.getElementById('analysisResult');
+        const contentTitle = document.getElementById('contentTitle');
+        const contentType = document.getElementById('contentType');
+        const typeIcon = document.getElementById('typeIcon');
+        const downloadBtn = document.getElementById('downloadBtn');
+        const downloadQueue = document.getElementById('downloadQueue');
+        const emptyState = document.getElementById('emptyState');
+        const queueCount = document.getElementById('queueCount');
+
+        let currentTaskId = null;
+
+        // --- Analysis ---
+        analyzeBtn.onclick = async () => {
+            const url = urlInput.value.trim();
+            if (!url) return alert("Please enter a URL");
+
+            analyzeBtn.disabled = true;
+            analyzeBtn.innerHTML = `<i class="fas fa-spinner fa-spin"></i> Analyzing...`;
+            analysisResult.classList.add('hidden');
+
+            try {
+                const res = await fetch(`${API_BASE}/analyze?url=${encodeURIComponent(url)}`);
+                if (!res.ok) throw new Error(await res.text());
+                const data = await res.json();
+
+                contentTitle.innerText = data.title;
+                contentType.innerText = data.content_type === 'movie' ? 'Movie' : 'TV Series';
+                typeIcon.innerHTML = data.content_type === 'movie' ? '<i class="fas fa-film"></i>' : '<i class="fas fa-tv"></i>';
+                
+                analysisResult.classList.remove('hidden');
+            } catch (e) {
+                alert("Error analyzing URL: " + e.message);
+            } finally {
+                analyzeBtn.disabled = false;
+                analyzeBtn.innerHTML = `<span>Analyze</span> <i class="fas fa-arrow-right"></i>`;
+            }
+        };
+
+        // --- Download Action ---
+        downloadBtn.onclick = async () => {
+            const url = urlInput.value.trim();
+            
+            try {
+                const res = await fetch(`${API_BASE}/download`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ url })
+                });
+                const data = await res.json();
+                
+                currentTaskId = data.task_id;
+                analysisResult.classList.add('hidden');
+                urlInput.value = "";
+                
+                addToQueue(currentTaskId);
+                startPolling(currentTaskId);
+            } catch (e) {
+                alert("Failed to start download: " + e.message);
+            }
+        };
+
+        function addToQueue(taskId) {
+            emptyState.classList.add('hidden');
+            
+            const card = document.createElement('div');
+            card.id = `task-${taskId}`;
+            card.className = "glass-card p-6 rounded-2xl transition-all duration-500 hover:bg-white/[0.06] group relative overflow-hidden";
+            card.innerHTML = `
+                <div class="flex items-center gap-4 mb-6">
+                    <div class="bg-red-600/20 p-3 rounded-xl text-red-500">
+                        <i class="fas fa-download"></i>
+                    </div>
+                    <div>
+                        <p class="text-white font-bold truncate w-48" id="title-${taskId}">Analyzing...</p>
+                        <p class="text-xs text-gray-500 font-medium uppercase" id="status-${taskId}">Initializing...</p>
+                    </div>
+                </div>
+                <div class="relative h-2 bg-white/5 rounded-full overflow-hidden mb-2">
+                    <div id="progress-${taskId}" class="progress-bar-fill absolute left-0 top-0 h-full bg-red-600 w-0"></div>
+                </div>
+                <div class="flex justify-between text-[10px] font-bold text-gray-500 uppercase tracking-widest">
+                    <span id="pct-${taskId}">0%</span>
+                    <span id="time-${taskId}">Processing</span>
+                </div>
+                <div id="error-${taskId}" class="hidden mt-3 text-xs text-red-400 italic"></div>
+            `;
+            downloadQueue.appendChild(card);
+            updateQueueCount();
+        }
+
+        async function startPolling(taskId) {
+            const interval = setInterval(async () => {
+                try {
+                    const res = await fetch(`${API_BASE}/status/${taskId}`);
+                    const data = await res.json();
+                    
+                    document.getElementById(`title-${taskId}`).innerText = data.title;
+                    document.getElementById(`status-${taskId}`).innerText = data.status;
+                    document.getElementById(`pct-${taskId}`).innerText = data.progress + "%";
+                    document.getElementById(`progress-${taskId}`).style.width = data.progress + "%";
+                    
+                    if (data.error) {
+                        document.getElementById(`error-${taskId}`).innerText = data.error;
+                        document.getElementById(`error-${taskId}`).classList.remove('hidden');
+                    }
+
+                    if (data.status === 'completed' || data.status === 'failed') {
+                        clearInterval(interval);
+                        if (data.status === 'completed') {
+                            document.getElementById(`status-${taskId}`).innerText = 'Completed ✓';
+                            document.getElementById(`status-${taskId}`).classList.add('text-green-500');
+                        } else {
+                            document.getElementById(`status-${taskId}`).innerText = 'Failed ✗';
+                            document.getElementById(`status-${taskId}`).classList.add('text-red-500');
+                        }
+                    }
+                } catch (e) {
+                    console.error("Polling error", e);
+                }
+            }, 2000);
+        }
+
+        function updateQueueCount() {
+            const count = downloadQueue.children.length - (emptyState.classList.contains('hidden') ? 0 : 1);
+            queueCount.innerText = `${count} Item${count !== 1 ? 's' : ''}`;
+        }
+    </script>
+</body>
+</html>

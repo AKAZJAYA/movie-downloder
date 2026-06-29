@@ -332,14 +332,35 @@ class CineSubzScraperPlugin(BaseScraperPlugin):
             logger.warning(f"Could not click download button: {e}")
             return sonic_cloud_url
 
-    async def download_episode_file(self, page: Page, episode_url: str, dest_path) -> bool:
-        """Download episode using Playwright's native download (click button -> save_as).
-        This keeps the browser session, cookies, and one-time tokens intact."""
+    async def scrape_movie(self, page: Page, url: str) -> Movie:
+        logger.info(f"CineSubz scraping movie page: {url}")
+        await page.goto(url, wait_until="domcontentloaded")
+        
+        # Clear overlays and banners
+        await PopupHandler.dismiss_cookie_banners(page)
+        await PopupHandler.remove_overlays(page)
+
+        # Extract Movie Title
+        h1_el = await page.query_selector("h1")
+        if h1_el:
+            title = await h1_el.inner_text()
+        else:
+            title = await page.title()
+            
+        # Clean title text
+        title = title.replace("Sinhala Subtitles | සිංහල උපසිරැසි සමඟ", "").strip()
+        title = title.replace("With Sinhala Subtitles", "").strip()
+
+        logger.info(f"Discovered movie '{title}'.")
+        return Movie(title=title, url=url)
+
+    async def download_file(self, page: Page, content_url: str, dest_path) -> bool:
+        """Generic download handler for both movies and episodes."""
         from pathlib import Path
         dest_path = Path(dest_path)
         dest_path.parent.mkdir(parents=True, exist_ok=True)
         
-        sonic_cloud_url = await self._navigate_to_sonic_cloud(page, episode_url)
+        sonic_cloud_url = await self._navigate_to_sonic_cloud(page, content_url)
         download = await self._click_direct_download_button(page, sonic_cloud_url)
         
         logger.info(f"Saving download to: {dest_path}")
@@ -353,4 +374,8 @@ class CineSubzScraperPlugin(BaseScraperPlugin):
         
         logger.info(f"Download complete! File size: {file_size / (1024*1024):.1f} MB -> {dest_path}")
         return True
+
+    # Maintain compatibility with old method names if needed, but use download_file internally
+    async def download_episode_file(self, page: Page, episode_url: str, dest_path) -> bool:
+        return await self.download_file(page, episode_url, dest_path)
 

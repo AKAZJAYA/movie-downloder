@@ -1,9 +1,10 @@
 from abc import ABC, abstractmethod
-from typing import List
+from typing import List, Union
 from playwright.async_api import Page
 from models.series import Series
 from models.season import Season
 from models.episode import Episode
+from models.movie import Movie
 
 class BaseScraperPlugin(ABC):
     @property
@@ -14,7 +15,7 @@ class BaseScraperPlugin(ABC):
 
     @abstractmethod
     def can_handle(self, url: str) -> bool:
-        """Return True if this plugin is designed to handle the given series URL."""
+        """Return True if this plugin is designed to handle the given URL."""
         pass
 
     @abstractmethod
@@ -34,19 +35,24 @@ class BaseScraperPlugin(ABC):
         pass
 
     @abstractmethod
-    async def extract_download_url(self, page: Page, episode_url: str) -> str:
+    async def scrape_movie(self, page: Page, url: str) -> Movie:
         """
-        Navigate to the episode page, interact with play buttons/download buttons
-        if needed, handle any page popups/overlays, and extract the raw streaming (.m3u8)
-        or direct file download link.
+        Navigate to the movie main page and scrape movie information.
+        Returns a Movie model.
         """
         pass
 
-    async def download_episode_file(self, page: Page, episode_url: str, dest_path) -> bool:
+    @abstractmethod
+    async def extract_download_url(self, page: Page, content_url: str) -> str:
         """
-        Optional: Download the episode file directly using Playwright's native download
-        handling (click button -> save_as). Returns True if the download was handled
-        natively, False if the caller should fall back to URL extraction + aiohttp.
-        Subclasses can override this to provide native browser download support.
+        Navigate to the content page (episode or movie), interact with buttons,
+        handle popups, and extract the final download link.
+        """
+        pass
+
+    async def download_file(self, page: Page, content_url: str, dest_path) -> bool:
+        """
+        Optional: Download the file directly using Playwright's native download
+        handling. Returns True if handled natively.
         """
         return False
