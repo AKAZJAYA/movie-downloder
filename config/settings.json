@@ -1,0 +1,6 @@
+{
+  "headless": false,
+  "max_retries": 3,
+  "download_path": "./downloads",
+  "parallel_downloads": 1
+}
